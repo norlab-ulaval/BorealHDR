@@ -1,0 +1,7 @@
+.git
+output
+venv
+**/__pycache__
+data_sample/*/lidar
+data_sample/*/imu
+data_sample/*/gnss

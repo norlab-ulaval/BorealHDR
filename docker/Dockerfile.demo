@@ -1,0 +1,40 @@
+# Replication image for BorealHDR (IROS 2024): exposure-time emulator and the
+# seven automatic-exposure (AE) methods, headless, on the bundled sample.
+#
+# Build (from the repository root):
+#   docker build --progress=plain -f docker/Dockerfile.demo -t borealhdr:demo .
+#
+# Demo on the bundled sample (no display, no GPU, no network, about 1 minute):
+#   docker run --rm borealhdr:demo
+#
+# Fig. 4 feature benchmark on excerpts of the public sequences:
+#   docker run --rm -v <data>:/data borealhdr:demo \
+#       python3 docker/demo/fetch_excerpts.py /data 30
+#   docker run --rm -v <data>:/data -v <results>:/results \
+#       borealhdr:demo python3 docker/demo/feature_benchmark.py /data /results
+#
+# The upstream docker/Dockerfile is unchanged. This one uses the same Ubuntu
+# release, pins the Python packages, leaves out the unused desktop packages and
+# adds Xvfb, because emulator_threads.py selects Matplotlib's TkAgg backend.
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libgl1 libglib2.0-0 python3 python3-pip python3-tk xvfb xauth \
+    && rm -rf /var/lib/apt/lists/*
+
+# Versions of early 2024, the date of the paper's final version.
+# PIP_INDEX_URL can point to a local mirror.
+ARG PIP_INDEX_URL=https://pypi.org/simple
+RUN python3 -m pip install --no-cache-dir --timeout 120 \
+        numpy==1.26.4 opencv-python==4.9.0.80 matplotlib==3.8.3 tqdm==4.66.2 \
+        scikit-image==0.22.0 pandas==2.2.1 scipy==1.12.0 pyyaml==6.0.1 \
+        scikit-learn==1.4.1.post1
+
+RUN useradd -m -u 1000 user
+COPY --chown=user:user . /home/user/code
+WORKDIR /home/user/code
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+USER user
+CMD ["bash", "docker/demo/run_demo.bash"]
